@@ -15,7 +15,12 @@ export function encode(prefs) {
   for (const [ch, cats] of Object.entries(prefs.assign)) {
     if (cats.length) a[ch.replace(/^UC/, '')] = cats.join(',');
   }
-  const o = { v: 1, u: prefs.updated || 0, c: prefs.cats.map(c => [c.id, c.name, c.icon]), a };
+  const o = {
+    v: 1, u: prefs.updated || 0,
+    c: prefs.cats.map(c => (c.group ? [c.id, c.name, c.icon, c.group] : [c.id, c.name, c.icon])),
+    g: (prefs.groups || []).map(g => [g.id, g.name]),
+    a,
+  };
   return JSON.stringify(o).replace(/[<>\u007f-\uffff]/g, ch => '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
@@ -26,7 +31,8 @@ export function decode(str) {
   for (const [k, v] of Object.entries(o.a || {})) assign['UC' + k] = String(v).split(',').filter(Boolean);
   return {
     updated: o.u || 0,
-    cats: o.c.map(([id, name, icon]) => ({ id, name, icon })),
+    cats: o.c.map(([id, name, icon, group]) => ({ id, name, icon, group: group || null })),
+    groups: (o.g || []).map(([id, name]) => ({ id, name })),
     assign,
   };
 }

@@ -6,9 +6,47 @@ const SCOPE = 'https://www.googleapis.com/auth/youtube';
 const TOKEN_KEY = 'subdeck:token';
 const STATE_KEY = 'subdeck:oauth-state';
 
+const RATE_LIMITS = ['rateLimitExceeded', 'userRateLimitExceeded'];
+
 export class AuthError extends Error {
   constructor() { super('Your Google sign-in has ended. Sign in again to continue.'); this.name = 'AuthError'; }
 }
+
+// ---------- daily units ----------
+// YouTube doesn't tell apps how many units are left, so this device keeps its own tally:
+// 1 unit for each read, 50 for each change, starting afresh when YouTube's day starts (midnight Pacific Time).
+export const DAILY_UNITS = 10000;
+const UNITS_KEY = 'subdeck:units';
+let unitsMem = null; // demo mode keeps its tally in memory only
+const unitListeners = new Set();
+const ytDay = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+function readUnits() {
+  let u = unitsMem;
+  if (!u) { try { u = JSON.parse(localStorage.getItem(UNITS_KEY) || 'null'); } catch { u = null; } }
+  return u && u.day === ytDay() ? u : { day: ytDay(), used: 0 };
+}
+function writeUnits(u) {
+  if (unitsMem) unitsMem = u;
+  else try { localStorage.setItem(UNITS_KEY, JSON.stringify(u)); } catch { /* storage full: tally lasts this visit */ }
+  unitListeners.forEach(fn => fn());
+}
+export const units = {
+  used: () => readUnits().used,
+  left: () => Math.max(0, DAILY_UNITS - readUnits().used),
+  charge(n) { const u = readUnits(); u.used += n; writeUnits(u); },
+  spentOut() { writeUnits({ day: ytDay(), used: DAILY_UNITS }); },
+  onChange(fn) { unitListeners.add(fn); },
+  memoryOnly() { unitsMem = { day: ytDay(), used: 0 }; },
+  // When YouTube's day next starts, in this device's local time.
+  resetsAt() {
+    const now = Date.now();
+    // Step forward an hour at a time until the Pacific date changes, then back to the exact minute.
+    const day = ytDay();
+    let t = Math.ceil(now / 3600000) * 3600000;
+    while (new Date(t).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === day) t += 3600000;
+    return new Date(t);
+  },
+};
 
 let token = null;
 let tokenExp = 0;
@@ -78,22 +116,32 @@ async function call(method, path, params = {}, body) {
   if (!isSignedIn()) throw new AuthError();
   const url = new URL(BASE + path);
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') url.searchParams.set(k, v);
-  const res = await fetch(url, {
-    method,
-    headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 401) { token = null; sessionStorage.removeItem(TOKEN_KEY); throw new AuthError(); }
-  if (!res.ok) {
+  // "Too many requests" and brief server hiccups: wait and try again, up to 4 times.
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(url, {
+      method,
+      headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    // Every request YouTube answers counts against the day's units, even ones that fail.
+    units.charge(method === 'GET' ? 1 : 50);
+    if (res.status === 401) { token = null; sessionStorage.removeItem(TOKEN_KEY); throw new AuthError(); }
+    if (res.ok) return res.status === 204 ? null : res.json();
     let reason = '', message = '';
     try { const j = await res.json(); reason = j.error?.errors?.[0]?.reason || ''; message = j.error?.message || ''; } catch { /* no body */ }
+    // Server errors are retried only for reads: a failed write may still have gone through.
+    const retry = res.status === 429 || RATE_LIMITS.includes(reason) || (res.status >= 500 && method === 'GET');
+    if (retry && attempt < 4) {
+      await new Promise(r => setTimeout(r, 1000 * 2 ** attempt + Math.random() * 500));
+      continue;
+    }
+    if (reason === 'quotaExceeded') units.spentOut();
     const err = new Error(reason === 'quotaExceeded'
       ? "Today's free YouTube allowance is used up. It resets at midnight Pacific Time."
       : message || `YouTube returned an error (${res.status}).`);
     err.status = res.status; err.reason = reason;
     throw err;
   }
-  return res.status === 204 ? null : res.json();
 }
 
 async function allPages(fn) {

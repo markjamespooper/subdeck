@@ -1,5 +1,6 @@
 // Sample data for trying the app without signing in (open the site with ?demo).
 // Nothing here talks to Google; saves are kept in memory only.
+import { units } from './api.js';
 
 const CHANNELS = [
   ['UCdemo01', 'Circuit Lane', 'Laptop and phone reviews, gadgets and tech news.', ['Technology']],
@@ -55,6 +56,7 @@ function build() {
 const wait = (ms = 120) => new Promise(r => setTimeout(r, ms));
 
 export function demoApi() {
+  units.memoryOnly();
   const { videos, shorts } = build();
   const byId = new Map(videos.map(v => [v.id, v]));
   const playlists = [
@@ -62,12 +64,18 @@ export function demoApi() {
     { id: 'PLdemo2', title: 'Learn this month', desc: '', count: 0, privacy: 'private', items: new Set() },
     { id: 'PLdemo3', title: 'Kitchen ideas', desc: '', count: 0, privacy: 'private', items: new Set() },
   ];
+  // Mirrors YouTube's hidden per-channel lists: UULF videos, UULV live streams, UUSH Shorts, UU everything.
   const listOf = pid => {
-    const isShorts = pid.startsWith('UUSH');
-    const ch = 'UC' + pid.slice(isShorts ? 4 : 2);
-    return videos.filter(v => v.ch === ch && (!isShorts || shorts.has(v.id))).sort((a, b) => b.pub.localeCompare(a.pub));
+    const kind = /^UU(LF|LV|SH)/.exec(pid)?.[1] || '';
+    const ch = 'UC' + pid.slice(2 + kind.length);
+    const keep = { LF: v => !shorts.has(v.id) && !v.live, LV: v => v.live, SH: v => shorts.has(v.id), '': () => true }[kind];
+    return videos.filter(v => v.ch === ch && keep(v)).sort((a, b) => b.pub.localeCompare(a.pub));
   };
-  return {
+  // Charge the same units the real calls would, so the counter can be tried out.
+  const cost = { createPlaylist: 50, updatePlaylist: 50, addToPlaylist: 50 };
+  const charged = o => Object.fromEntries(Object.entries(o).map(([k, f]) => [k, typeof f !== 'function' ? f
+    : (...a) => { units.charge(cost[k] || (k === 'videos' || k === 'channels' ? Math.ceil(a[0].length / 50) : 1)); return f(...a); }]));
+  return charged({
     demo: true,
     async me() { return { title: 'Demo account', thumb: '' }; },
     async subscriptions() { await wait(); return CHANNELS.map(([id, title]) => ({ id, title, thumb: '' })); },
@@ -93,5 +101,5 @@ export function demoApi() {
     async updatePlaylist(id, title, desc) { await wait(); const p = playlists.find(x => x.id === id); if (p) p.desc = desc; },
     async playlistVideoIds(id) { await wait(); return new Set(playlists.find(x => x.id === id)?.items || []); },
     async addToPlaylist(id, videoId) { await wait(80); playlists.find(x => x.id === id)?.items.add(videoId); },
-  };
+  });
 }

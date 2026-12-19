@@ -27,6 +27,12 @@ export const ICONS = {
   leaf: 'M5 21c0-9 5-15 15-16-1 10-7 15-15 16z M5 21l7-7',
   work: 'M3 7h18v13H3z M8 7V4h8v3 M3 12h18',
   code: 'M8 7l-5 5 5 5 M16 7l5 5-5 5 M14 4l-4 16',
+  rocket: 'M12 2c3 2.5 5 6 5 10.5L15 17H9l-2-4.5C7 8 9 4.5 12 2z M12 10a1.5 1.5 0 1 0 0-.01 M9 15l-3 2 .5-4 M15 15l3 2-.5-4 M10.5 19.5L12 22l1.5-2.5',
+  robot: 'M5 8h14v11H5z M12 8V4.5 M12 3.5h.01 M9.5 12.5h.01 M14.5 12.5h.01 M9 16h6 M3 12v3 M21 12v3',
+  bible: 'M5 4.5A1.5 1.5 0 0 1 6.5 3H19v18H6.5A1.5 1.5 0 0 1 5 19.5z M12 7v8 M9 10h6',
+  brain: 'M12 5v14 M12 5a3 3 0 0 0-5.5 1.5A3 3 0 0 0 4 11a3 3 0 0 0 1.5 4A3 3 0 0 0 9 19.5a3 3 0 0 0 3-.5 M12 5a3 3 0 0 1 5.5 1.5A3 3 0 0 1 20 11a3 3 0 0 1-1.5 4 3 3 0 0 1-3.5 4.5 3 3 0 0 1-3-.5 M8 10a2 2 0 0 1 2 2 M16 10a2 2 0 0 0-2 2',
+  circuit: 'M7 7h10v10H7z M10 10h4v4h-4z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4',
+  computer: 'M5 5h14v10H5z M3 19h18l-2-4H5z M10 17h4',
 };
 
 // Interface-only icons (not offered in the category picker).
@@ -44,6 +50,11 @@ export const UI = {
   logo: 'M4 6h16 M4 12h10 M4 18h6 M17 15l3 3-3 3',
   external: 'M14 4h6v6 M20 4l-9 9 M18 14v6H4V6h6',
   check: 'M5 12l5 5 9-10',
+  folder: 'M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z',
+  right: 'M9 6l6 6-6 6',
+  gauge: 'M4 16a8 8 0 1 1 16 0 M12 16l4-5 M4 16h2 M18 16h2',
+  up: 'M6 15l6-6 6 6',
+  grip: 'M9 6h.01 M9 12h.01 M9 18h.01 M15 6h.01 M15 12h.01 M15 18h.01',
 };
 
 export const DEFAULT_CATS = [
