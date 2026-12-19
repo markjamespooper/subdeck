@@ -1,4 +1,4 @@
-# Subdeck
+# Düzenlendin
 
 A personal web app that sorts your YouTube subscriptions into categories, lists the videos and live streams those channels publish (Shorts are left out), filters by type (Videos, Live) and length (Short under 4 min, Medium 4–35 min, Long over 35 min), and saves videos to your own YouTube playlists. Nothing plays inside the app.
 
@@ -76,12 +76,12 @@ You need: a Google account (the one you use for YouTube) and a free GitHub accou
 ## Good to know
 
 - **Daily allowance:** YouTube gives each app 10,000 free API units a day (resets at midnight Pacific Time: 10:00 South African time in the northern winter, 09:00 in summer). Loading videos is cheap (about 3 units per channel the first time, 2 per channel when checking for new uploads). **Adding a video to a playlist costs 50 units**, so you can save about 190 videos a day. Changing categories also costs 50 units per save, so changes are batched into one save a few seconds after you stop editing.
-- **Units left today:** the counter next to the Subdeck logo shows about how many units are left. YouTube doesn't tell apps this, so it's the app's own tally of what this device has used since the reset; units used on your other devices aren't included. Tap it to see when it resets. It turns amber below 2,000 and red below 500.
+- **Units left today:** the counter next to the Düzenlendin logo shows about how many units are left. YouTube doesn't tell apps this, so it's the app's own tally of what this device has used since the reset; units used on your other devices aren't included. Tap it to see when it resets. It turns amber below 2,000 and red below 500.
 - **Watch Later can't be used.** YouTube does not let apps add to Watch Later, so it does not appear in the list. Use a normal playlist instead.
 - **How Shorts are left out:** YouTube keeps hidden lists for each channel: one of its videos (without Shorts or live streams) and one of its live streams. The app reads only those two. YouTube doesn't officially document these lists; if they can't be read for a channel, the app reads all its uploads instead and leaves out anything 3 minutes or shorter. Live streams and premieres show as **Live**.
 - **Speed:** up to 20 channels load at a time on a computer and 12 on a phone. If Google says the app is asking too fast, it waits a moment and tries again.
 - **Sign-in lasts about an hour.** When it ends, a bar at the top asks you to sign in again (one tap). This is how Google handles apps in personal Testing mode.
-- **Removing access:** at any time, go to <https://myaccount.google.com/connections> and remove Subdeck.
+- **Removing access:** at any time, go to <https://myaccount.google.com/connections> and remove Subdeck (Google shows the name you gave the app in step 2, which can stay as Subdeck).
 
 ## Security
 
