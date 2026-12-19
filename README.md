@@ -1,6 +1,6 @@
 # Subdeck
 
-A personal web app that sorts your YouTube subscriptions into categories, lists everything those channels publish, filters by type (Videos, Shorts, Live) and length (Short under 4 min, Medium 4–35 min, Long over 35 min), and saves videos to your own YouTube playlists. Nothing plays inside the app.
+A personal web app that sorts your YouTube subscriptions into categories, lists the videos and live streams those channels publish (Shorts are left out), filters by type (Videos, Live) and length (Short under 4 min, Medium 4–35 min, Long over 35 min), and saves videos to your own YouTube playlists. Nothing plays inside the app.
 
 - Works on desktop and phone (add it to your home screen).
 - Your categories are stored in private playlists on your own YouTube account named **“Subdeck data 1 (do not delete)”**, so they are the same on every device. Don't delete them.
@@ -63,17 +63,23 @@ You need: a Google account (the one you use for YouTube) and a free GitHub accou
 ## Using it
 
 - **Categories:** pick one on the left (on a phone, tap the category name at the top). **Add category** creates a new one with a name and a symbol; the pencil next to a category renames it, changes its symbol or deletes it.
+- **Reorder:** press **Reorder** next to the Categories heading, then drag a category by its handle (⋮⋮) or use the up and down arrows. Press **Done** when finished. The order is saved to all your devices.
+- **Groups:** headings in the sidebar that hold several categories, such as "Learning & Work" or "Entertainment". Press **Add group**, name it and tick the categories it holds (or press **Use suggested groups** for a ready-made set). Tap a group's heading to fold it away or open it again; each device remembers which groups you folded. Hover over a heading (on a phone, tap the pencil) to rename or delete it. Deleting a group keeps its categories. You can also choose a category's group when you add or edit it, and in **Reorder** mode moving a category past a group heading moves it into or out of that group, while a group's own arrows move the whole group. Groups sync to all your devices with your categories.
 - **Sort channels:** opens the list of channels. *Unsorted* shows channels with no category yet, with suggestions you can accept one by one or all at once.
-- **Filters:** Type (All, Videos, Shorts, Live) and Length (Short under 4 min, Medium 4–35 min, Long over 35 min).
+- **Filters:** Type (All, Videos, Live) and Length (Short under 4 min, Medium 4–35 min, Long over 35 min). Shorts are not loaded at all.
+- **Channel:** the drop-down at the end of the filter bar lists the channels in the category you're viewing, with how many videos each has loaded. Pick one to see only that channel; Type and Length still apply. Changing category resets it to **All channels**.
 - **History:** the last 3 months load first. **Load previous 3 months** at the bottom of a list goes further back for that category, 3 months at a time.
 - **Saving:** tick videos, tick one or more playlists, press **Save**. Videos already in a playlist are skipped and you're told how many. **New playlist** creates a private playlist.
-- **Sync now:** checks for new subscriptions and new uploads. The app also checks automatically when opened (at most every 15 minutes).
+- **Loading:** the app opens on the category you used last and shows the videos saved on your device straight away. It then checks that category's channels for new uploads in the background (at most every 15 minutes per channel). Other categories load the first time you open them; **All videos** covers every channel.
+- **Sync now:** checks for new subscriptions, and checks the category you're viewing for new uploads straight away.
 
 ## Good to know
 
-- **Daily allowance:** YouTube gives each app 10,000 free API units a day (resets at midnight Pacific Time). Loading videos is cheap (about 3 units per channel). **Adding a video to a playlist costs 50 units**, so you can save about 190 videos a day. Changing categories also costs 50 units per save, so changes are batched into one save a few seconds after you stop editing.
+- **Daily allowance:** YouTube gives each app 10,000 free API units a day (resets at midnight Pacific Time: 10:00 South African time in the northern winter, 09:00 in summer). Loading videos is cheap (about 3 units per channel the first time, 2 per channel when checking for new uploads). **Adding a video to a playlist costs 50 units**, so you can save about 190 videos a day. Changing categories also costs 50 units per save, so changes are batched into one save a few seconds after you stop editing.
+- **Units left today:** the counter next to the Subdeck logo shows about how many units are left. YouTube doesn't tell apps this, so it's the app's own tally of what this device has used since the reset; units used on your other devices aren't included. Tap it to see when it resets. It turns amber below 2,000 and red below 500.
 - **Watch Later can't be used.** YouTube does not let apps add to Watch Later, so it does not appear in the list. Use a normal playlist instead.
-- **How Shorts are recognised:** each channel has a hidden list of its Shorts on YouTube; the app reads it. Live streams and premieres show as **Live**.
+- **How Shorts are left out:** YouTube keeps hidden lists for each channel: one of its videos (without Shorts or live streams) and one of its live streams. The app reads only those two. YouTube doesn't officially document these lists; if they can't be read for a channel, the app reads all its uploads instead and leaves out anything 3 minutes or shorter. Live streams and premieres show as **Live**.
+- **Speed:** up to 20 channels load at a time on a computer and 12 on a phone. If Google says the app is asking too fast, it waits a moment and tries again.
 - **Sign-in lasts about an hour.** When it ends, a bar at the top asks you to sign in again (one tap). This is how Google handles apps in personal Testing mode.
 - **Removing access:** at any time, go to <https://myaccount.google.com/connections> and remove Subdeck.
 
