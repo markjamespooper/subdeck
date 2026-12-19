@@ -435,7 +435,7 @@ function renderNav() {
         : h('p', { class: 'muted small group-empty' }, 'Empty. Edit this group to add categories.'));
   };
   swap('#nav', h('nav', { id: 'nav', class: 'nav', 'aria-label': 'Categories' },
-    h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('logo', 18)), 'Subdeck', unitsPill(),
+    h('div', { class: 'brand' }, h('span', { class: 'logo' }, icon('logo', 18)), h('div', { class: 'brand-text' }, 'Düzenlendin', unitsPill()),
       h('button', { class: 'icon-btn only-mobile', 'aria-label': 'Close menu', onclick: () => { ui.navOpen = false; render(); } }, icon('close'))),
     navBtn('all', 'All videos', 'all', subs().length),
     un ? navBtn('unsorted', 'Unsorted', 'inbox', un) : null,
@@ -925,7 +925,7 @@ function shell() {
 function welcome(error) {
   const ready = !!CONFIG.clientId;
   document.body.replaceChildren(h('div', { class: 'welcome' }, h('div', { class: 'card' },
-    h('div', { class: 'brand big' }, h('span', { class: 'logo' }, icon('logo', 20)), 'Subdeck'),
+    h('div', { class: 'brand big' }, h('span', { class: 'logo' }, icon('logo', 20)), 'Düzenlendin'),
     h('h1', null, 'Your subscriptions, sorted.'),
     h('p', { class: 'muted' }, 'Group the channels you follow into categories, filter what they publish by type and length, and save the good ones to your YouTube playlists.'),
     error ? h('p', { class: 'error', role: 'alert' }, error) : null,
