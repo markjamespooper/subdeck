@@ -412,6 +412,7 @@ function render() {
 }
 
 function renderNav() {
+  const keepTop = $('#nav')?.scrollTop || 0; // redrawing the nav must not jump the list
   const counts = id => channelsIn(id).length;
   const navBtn = (view, name, ic, count, extra) => h('div', { class: 'nav-item' + (ui.view === view ? ' on' : '') },
     h('button', { class: 'nav-btn', 'aria-current': ui.view === view ? 'page' : null, onclick: () => setView(view) },
@@ -458,6 +459,8 @@ function renderNav() {
         h('button', { class: 'ghost-btn', onclick: syncNow }, icon('sync'), 'Sync now'),
         h('button', { class: 'ghost-btn', onclick: doSignOut }, icon('logout'), DEMO ? 'Leave demo' : 'Sign out'))),
   ));
+  const nav = $('#nav');
+  if (nav) nav.scrollTop = keepTop;
 }
 
 // ---------- reordering categories and groups ----------
@@ -515,6 +518,7 @@ function reorderList() {
       const gi = prefs.groups.indexOf(it.g), g = it.g;
       list.append(h('li', { class: 'reorder-item reorder-group', 'data-group': g.id },
         icon('folder', 18), h('span', { class: 'nav-name' }, g.name),
+        h('span', { class: 'count' }, prefs.cats.filter(x => x.group === g.id).length),
         h('button', { class: 'mv', 'data-mv': `gup-${g.id}`, 'aria-label': `Move group ${g.name} up`, disabled: gi === 0, onclick: () => stepGroup(gi, -1, `[data-mv="gup-${g.id}"]`) }, icon('up', 16)),
         h('button', { class: 'mv', 'data-mv': `gdown-${g.id}`, 'aria-label': `Move group ${g.name} down`, disabled: gi === prefs.groups.length - 1, onclick: () => stepGroup(gi, 1, `[data-mv="gdown-${g.id}"]`) }, icon('chevron', 16))));
       return;
@@ -523,20 +527,35 @@ function reorderList() {
     const handle = h('span', { class: 'grip', title: 'Drag to move', 'aria-hidden': 'true' }, icon('grip', 18));
     const item = h('li', { class: 'reorder-item' + (c.group ? ' in-group' : ''), 'data-cat': c.id },
       handle, icon(c.icon), h('span', { class: 'nav-name' }, c.name),
+      h('span', { class: 'count' }, channelsIn(c.id).length),
       h('button', { class: 'mv', 'data-mv': `up-${c.id}`, 'aria-label': `Move ${c.name} up`, disabled: i === 0, onclick: () => stepCat(i, -1, `[data-mv="up-${c.id}"]`) }, icon('up', 16)),
       h('button', { class: 'mv', 'data-mv': `down-${c.id}`, 'aria-label': `Move ${c.name} down`, disabled: i === flat.length - 1, onclick: () => stepCat(i, 1, `[data-mv="down-${c.id}"]`) }, icon('chevron', 16)));
     // Drag with mouse, finger or pen: the item follows the pointer and the list reorders as it passes others.
     handle.addEventListener('pointerdown', e => {
       e.preventDefault();
       item.classList.add('dragging');
+      const scroller = $('#nav');
       const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
-      // The neighbours move around the dragged item, so the item itself never leaves the page mid-drag.
-      const move = ev => {
+      let lastY = e.clientY, raf = 0;
+      // Neighbours move around the dragged item, so the item itself never leaves the page mid-drag.
+      const place = () => {
         let prev = item.previousElementSibling, next = item.nextElementSibling;
-        while (prev && ev.clientY < mid(prev)) { list.insertBefore(prev, item.nextSibling); prev = item.previousElementSibling; }
-        while (next && ev.clientY > mid(next)) { list.insertBefore(next, item); next = item.nextElementSibling; }
+        while (prev && lastY < mid(prev)) { list.insertBefore(prev, item.nextSibling); prev = item.previousElementSibling; }
+        while (next && lastY > mid(next)) { list.insertBefore(next, item); next = item.nextElementSibling; }
       };
+      // Near the top or bottom of the sidebar, scroll it so long lists can be dragged across.
+      const EDGE = 56;
+      const autoScroll = () => {
+        const r = scroller.getBoundingClientRect();
+        let dy = 0;
+        if (lastY < r.top + EDGE) dy = -Math.ceil((r.top + EDGE - lastY) / 6);
+        else if (lastY > r.bottom - EDGE) dy = Math.ceil((lastY - (r.bottom - EDGE)) / 6);
+        if (dy) { scroller.scrollTop += dy; place(); }
+        raf = requestAnimationFrame(autoScroll);
+      };
+      const move = ev => { lastY = ev.clientY; place(); };
       const end = () => {
+        cancelAnimationFrame(raf);
         removeEventListener('pointermove', move);
         removeEventListener('pointerup', end);
         removeEventListener('pointercancel', end);
@@ -546,6 +565,7 @@ function reorderList() {
         applyFlat([...list.children].map(el => (el.dataset.group ? { g: byGroup[el.dataset.group] } : { c: byCat[el.dataset.cat] })));
         renderNav();
       };
+      raf = requestAnimationFrame(autoScroll);
       addEventListener('pointermove', move);
       addEventListener('pointerup', end);
       addEventListener('pointercancel', end);
@@ -713,7 +733,7 @@ function renderMain() {
         h('div', { class: 'title-row' }, icon(info.icon, 28, 'accent'), h('h1', null, info.name)),
         h('p', { class: 'muted' }, `${plural(chans.length, 'channel')} · ${plural(vids.length, 'video')} since ${sinceText}`)),
       h('div', { class: 'head-actions only-desktop' },
-        h('button', { class: 'btn', onclick: () => openChannels(ui.view === 'unsorted' ? 'unsorted' : 'all') }, icon('users'), 'Channels'),
+        h('button', { class: 'btn', onclick: () => openChannels(catById(ui.view) ? 'scope' : ui.view === 'unsorted' ? 'unsorted' : 'all', catById(ui.view) ? ui.view : null) }, icon('users'), 'Channels'),
         h('button', { class: 'btn', onclick: syncNow }, icon('sync'), 'Sync now'))),
     h('div', { id: 'status' }),
     h('div', { class: 'filters' },
@@ -854,13 +874,14 @@ function openCatDialog(cat) {
       h('button', { type: 'submit', class: 'btn primary' }, cat ? 'Save' : 'Add'))));
 }
 
-function openChannels(tab) {
+function openChannels(tab, scope = null) {
   local.sortShown = true; saveLocal();
-  let mode = tab, q = '';
+  let mode = scope ? 'scope' : tab, q = '';
   let snapshot = unsorted();
+  const scoped = scope ? channelsIn(scope) : [];
   const listEl = h('div', { class: 'ch-list' });
   const head = h('div');
-  const ids = () => (mode === 'unsorted' ? snapshot : subs())
+  const ids = () => (mode === 'unsorted' ? snapshot : mode === 'scope' ? scoped : subs())
     .filter(id => !q || local.channels[id].title.toLowerCase().includes(q))
     .sort((a, b) => local.channels[a].title.localeCompare(local.channels[b].title));
   const allCatIds = () => prefs.cats.map(c => c.id);
@@ -884,12 +905,13 @@ function openChannels(tab) {
       })));
     return el;
   };
-  const drawList = () => { const list = ids(); listEl.replaceChildren(...(list.length ? list.map(row) : [h('p', { class: 'empty' }, mode === 'unsorted' ? 'Every channel is in a category.' : 'No channels match.')])); };
+  const drawList = () => { const list = ids(); listEl.replaceChildren(...(list.length ? list.map(row) : [h('p', { class: 'empty' }, mode === 'unsorted' ? 'Every channel is in a category.' : mode === 'scope' ? 'No channels in this category yet.' : 'No channels match.')])); };
   const drawHead = () => {
     const pending = snapshot.filter(id => !catsOf(id).length);
     const withSug = pending.filter(id => suggest(local.channels[id], allCatIds()).length);
     head.replaceChildren(
       h('div', { class: 'tabs', role: 'tablist' },
+        scope ? h('button', { role: 'tab', 'aria-selected': String(mode === 'scope'), class: mode === 'scope' ? 'on' : '', onclick: () => { mode = 'scope'; drawHead(); drawList(); } }, `${catById(scope).name} (${scoped.length})`) : null,
         h('button', { role: 'tab', 'aria-selected': String(mode === 'unsorted'), class: mode === 'unsorted' ? 'on' : '', onclick: () => { mode = 'unsorted'; snapshot = unsorted(); drawHead(); drawList(); } }, `Unsorted (${unsorted().length})`),
         h('button', { role: 'tab', 'aria-selected': String(mode === 'all'), class: mode === 'all' ? 'on' : '', onclick: () => { mode = 'all'; drawHead(); drawList(); } }, `All channels (${subs().length})`)),
       mode === 'unsorted' && withSug.length ? h('div', { class: 'accept-all' },
