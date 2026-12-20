@@ -124,6 +124,7 @@ a { color: var(--accent); }
 .mv:hover:not(:disabled) { background: #2A2F37; color: var(--text); }
 .mv:disabled { opacity: .25; }
 .reorder-hint { padding: 8px 10px 0; margin: 0; line-height: 1.4; }
+.reorder-item .count { flex: none; padding-right: 4px; }
 .nav-item { position: relative; display: flex; align-items: center; border-radius: 8px; }
 .nav-item.on { background: #23272E; }
 .nav-item:hover:not(.on) { background: var(--raise); }
