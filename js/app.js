@@ -2,6 +2,7 @@ import { ICONS, UI, DEFAULT_CATS, suggest, lengthBand, fmtDuration, fmtAge } fro
 import { api as realApi, AuthError, restoreSession, signIn, signOut, isSignedIn, units, DAILY_UNITS } from './api.js';
 import { demoApi } from './demo.js';
 import * as sync from './sync.js';
+import { showCallLog } from './calllog.js';
 
 const CONFIG = window.SUBDECK_CONFIG || {};
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -560,6 +561,8 @@ function reorderList() {
         removeEventListener('pointerup', end);
         removeEventListener('pointercancel', end);
         item.classList.remove('dragging');
+        // Let go in the top edge zone: the category goes to the top of the list. Elsewhere it stays where it was dropped.
+        if (lastY < scroller.getBoundingClientRect().top + EDGE) list.prepend(item);
         const byCat = Object.fromEntries(prefs.cats.map(x => [x.id, x]));
         const byGroup = Object.fromEntries(prefs.groups.map(x => [x.id, x]));
         applyFlat([...list.children].map(el => (el.dataset.group ? { g: byGroup[el.dataset.group] } : { c: byCat[el.dataset.cat] })));
@@ -665,6 +668,14 @@ function renderUnits() {
   el.setAttribute('aria-label', `About ${t.left} of ${DAILY_UNITS} YouTube units left today. More information`);
 }
 units.onChange(renderUnits);
+// Temporary: opens the YouTube request log (see calllog.js).
+{
+  const b = document.createElement('button');
+  b.textContent = 'Call log';
+  b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;font:12px sans-serif;padding:6px 8px;opacity:.85';
+  b.onclick = showCallLog;
+  document.body.append(b);
+}
 // The tally starts afresh when YouTube's day does, even with the app left open.
 setInterval(renderUnits, 60000);
 

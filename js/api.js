@@ -1,5 +1,6 @@
 // YouTube Data API v3 access, signed in with Google OAuth (browser redirect, no server).
 import { parseDuration } from './data.js';
+import { logCall } from './calllog.js';
 
 const BASE = 'https://www.googleapis.com/youtube/v3/';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
@@ -125,6 +126,7 @@ async function call(method, path, params = {}, body) {
     });
     // Every request YouTube answers counts against the day's units, even ones that fail.
     units.charge(method === 'GET' ? 1 : 50);
+    logCall(method, path, params, method === 'GET' ? 1 : 50, res.status);
     if (res.status === 401) { token = null; sessionStorage.removeItem(TOKEN_KEY); throw new AuthError(); }
     if (res.ok) return res.status === 204 ? null : res.json();
     let reason = '', message = '';
