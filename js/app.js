@@ -196,12 +196,16 @@ async function pageNew(pid, P, k, onItem) {
   if (newest) P[k + 'New'] = newest;
 }
 
+// Ids already checked: saved videos, plus Shorts that were left out (remembered so they aren't asked for again).
+local.skipped ||= {};
+const known = id => !!(local.videos[id] || local.skipped[id]);
+
 async function fetchDetails(ids) {
-  const list = [...ids].filter(id => !local.videos[id]);
+  const list = [...ids].filter(id => !known(id));
   for (let i = 0; i < list.length; i += 50) {
     const vids = await api.videos(list.slice(i, i + 50));
     for (const v of vids) {
-      if (local.progress[v.ch]?.fb && !v.live && v.dur <= SHORTS_MAX) continue; // probably a Short
+      if (local.progress[v.ch]?.fb && !v.live && v.dur <= SHORTS_MAX) { local.skipped[v.id] = 1; continue; } // probably a Short
       local.videos[v.id] = v;
     }
     renderMain();
@@ -249,7 +253,7 @@ function refreshNew(chIds, force = false) {
     setBusy('Checking for new videos', 0, due.length);
     await pool(due, CONCURRENCY, async id => {
       const L = lists(id), P = local.progress[id];
-      await Promise.all(kindsOf(P).map(k => pageNew(L[k], P, k, vid => { if (!local.videos[vid]) fresh.add(vid); })));
+      await Promise.all(kindsOf(P).map(k => pageNew(L[k], P, k, vid => { if (!known(vid)) fresh.add(vid); })));
       P.checkedAt = Date.now();
       setBusy('Checking for new videos', ++done, due.length);
     });
