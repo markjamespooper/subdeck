@@ -2,7 +2,7 @@ import { ICONS, UI, DEFAULT_CATS, suggest, lengthBand, fmtDuration, fmtAge } fro
 import { api as realApi, AuthError, restoreSession, signIn, signOut, isSignedIn, units, DAILY_UNITS } from './api.js';
 import { demoApi } from './demo.js';
 import * as sync from './sync.js';
-import { callLogButton } from './calllog.js';
+import { callLogButton, nameList } from './calllog.js';
 
 const CONFIG = window.SUBDECK_CONFIG || {};
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -150,6 +150,8 @@ const RECHECK_MS = 15 * 60000;
 const SHORTS_MAX = 180; // used only when a channel's hidden lists can't be read
 const lists = id => ({ f: 'UULF' + id.slice(2), l: 'UULV' + id.slice(2), u: 'UU' + id.slice(2) });
 const kindsOf = P => (P.fb ? ['u'] : ['f', 'l']);
+// Temporary: names each channel's lists in the call log.
+const tagChannel = id => { const L = lists(id), t = local.channels[id]?.title || id; for (const k of ['f', 'l', 'u']) nameList(L[k], t); };
 
 function isFatal(e) { return e instanceof AuthError || e.reason === 'quotaExceeded' || e.reason === 'dailyLimitExceeded'; }
 
@@ -224,6 +226,7 @@ function ensureLoaded(chIds, since, label = 'Loading videos') {
     let done = 0;
     setBusy(label, 0, todo.length);
     await pool(todo, CONCURRENCY, async id => {
+      tagChannel(id);
       const L = lists(id);
       const isNew = !local.progress[id];
       const P = local.progress[id] ||= { ch: id, firstAt: new Date().toISOString() };
@@ -252,6 +255,7 @@ function refreshNew(chIds, force = false) {
     let done = 0;
     setBusy('Checking for new videos', 0, due.length);
     await pool(due, CONCURRENCY, async id => {
+      tagChannel(id);
       const L = lists(id), P = local.progress[id];
       await Promise.all(kindsOf(P).map(k => pageNew(L[k], P, k, vid => { if (!known(vid)) fresh.add(vid); })));
       P.checkedAt = Date.now();

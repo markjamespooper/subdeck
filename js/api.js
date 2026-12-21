@@ -1,6 +1,6 @@
 // YouTube Data API v3 access, signed in with Google OAuth (browser redirect, no server).
 import { parseDuration } from './data.js';
-import { logCall } from './calllog.js';
+import { logCall, annotate } from './calllog.js';
 
 const BASE = 'https://www.googleapis.com/youtube/v3/';
 const SCOPE = 'https://www.googleapis.com/auth/youtube';
@@ -113,7 +113,7 @@ export async function signOut() {
 
 export function isSignedIn() { return !!token && Date.now() < tokenExp; }
 
-async function call(method, path, params = {}, body) {
+async function call(method, path, params = {}, body, note) {
   if (!isSignedIn()) throw new AuthError();
   const url = new URL(BASE + path);
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') url.searchParams.set(k, v);
@@ -126,9 +126,9 @@ async function call(method, path, params = {}, body) {
     });
     // Every request YouTube answers counts against the day's units, even ones that fail.
     units.charge(method === 'GET' ? 1 : 50);
-    logCall(method, path, params, method === 'GET' ? 1 : 50, res.status);
+    const entry = logCall(method, path, params, method === 'GET' ? 1 : 50, res.status);
     if (res.status === 401) { token = null; sessionStorage.removeItem(TOKEN_KEY); throw new AuthError(); }
-    if (res.ok) return res.status === 204 ? null : res.json();
+    if (res.ok) { const data = res.status === 204 ? null : await res.json(); if (note) note(entry, data); return data; }
     let reason = '', message = '';
     try { const j = await res.json(); reason = j.error?.errors?.[0]?.reason || ''; message = j.error?.message || ''; } catch { /* no body */ }
     // Server errors are retried only for reads: a failed write may still have gone through.
@@ -192,11 +192,14 @@ export const api = {
   // One page of a playlist, newest first. A playlist that does not exist (a channel with no Shorts) returns empty.
   async playlistPage(playlistId, pageToken) {
     try {
-      const r = await call('GET', 'playlistItems', { part: 'contentDetails', playlistId, maxResults: 50, pageToken });
-      return {
-        items: (r.items || []).map(i => ({ id: i.contentDetails.videoId, pub: i.contentDetails.videoPublishedAt })).filter(i => i.pub),
-        next: r.nextPageToken || null,
-      };
+      let out;
+      await call('GET', 'playlistItems', { part: 'contentDetails', playlistId, maxResults: 50, pageToken }, undefined, (entry, r) => {
+        const items = (r.items || []).map(i => ({ id: i.contentDetails.videoId, pub: i.contentDetails.videoPublishedAt })).filter(i => i.pub);
+        const oldest = items.reduce((m, i) => (!m || i.pub < m ? i.pub : m), '');
+        annotate(entry, { n: items.length, o: oldest ? oldest.slice(0, 10) : '' });
+        out = { items, next: r.nextPageToken || null };
+      });
+      return out;
     } catch (e) {
       if (e.status === 404) return { items: [], next: null };
       throw e;

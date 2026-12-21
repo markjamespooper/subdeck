@@ -7,14 +7,26 @@ function load() {
   try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
 }
 let entries = load();
+const names = {}; // list id -> channel name, kept in memory for this visit
+
+// The app tells the log which channel each list belongs to.
+export function nameList(listId, title) { names[listId] = title; }
 
 export function logCall(method, path, params, units, status) {
-  const k = params.playlistId ? 'pl:' + params.playlistId.slice(-6)
+  const k = params.playlistId ? (names[params.playlistId] || 'pl:' + params.playlistId.slice(-6))
     : params.id ? 'ids:' + params.id.split(',').length
     : '';
-  entries.push({ t: new Date().toISOString().slice(0, 19).replace('T', ' '), m: method, p: path, k, u: units, s: status, page: !!params.pageToken });
+  const entry = { t: new Date().toISOString().slice(0, 19).replace('T', ' '), m: method, p: path, k, u: units, s: status, page: !!params.pageToken };
+  entries.push(entry);
   if (entries.length > MAX) entries = entries.slice(-MAX);
   try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch { /* storage full: log lasts this visit */ }
+  return entry;
+}
+
+// Adds details to one logged call, such as the oldest video date on a page.
+export function annotate(entry, extra) {
+  Object.assign(entry, extra);
+  try { localStorage.setItem(KEY, JSON.stringify(entries)); } catch { /* storage full */ }
 }
 
 export function callLogText() {
@@ -27,8 +39,8 @@ export function callLogText() {
     'Units by call type:',
     ...Object.entries(byPath).sort((a, b) => b[1] - a[1]).map(([k, u]) => `  ${u}  ${k}`),
     '',
-    'Each call (time, method, path, target, units, HTTP status, is a page 2+ request):',
-    ...entries.map(e => `${e.t}  ${e.m}  ${e.p}  ${e.k}  ${e.u}  ${e.s}${e.page ? '  page' : ''}`),
+    'Each call (time, method, path, channel or target, units, HTTP status, page 2+ flag, items and oldest date on list pages):',
+    ...entries.map(e => `${e.t}  ${e.m}  ${e.p}  ${e.k}  ${e.u}  ${e.s}${e.page ? '  page' : ''}${e.n != null ? `  items ${e.n}, oldest ${e.o || '-'}` : ''}`),
   ];
   return lines.join('\n');
 }
