@@ -1,6 +1,6 @@
 // Keeps the app's own files available offline. Never caches Google or YouTube responses.
-const CACHE = 'subdeck-v4';
-const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'js/app.js', 'js/api.js', 'js/data.js', 'js/sync.js', 'js/demo.js', 'manifest.webmanifest', 'icons/icon.svg'];
+const CACHE = 'subdeck-v5';
+const FILES = ['./', 'index.html', 'styles.css', 'config.js', 'js/app.js', 'js/api.js', 'js/data.js', 'js/sync.js', 'js/calllog.js', 'js/demo.js', 'manifest.webmanifest', 'icons/icon.svg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
