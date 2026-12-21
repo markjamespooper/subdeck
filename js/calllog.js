@@ -53,3 +53,12 @@ export function showCallLog() {
   box.append(close, copy, pre);
   document.body.append(box);
 }
+
+// Temporary: a button that opens the log. Rebuilt whenever the app redraws the whole page.
+export function callLogButton() {
+  const b = document.createElement('button');
+  b.textContent = 'Call log';
+  b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;font:12px sans-serif;padding:6px 8px;opacity:.85';
+  b.onclick = showCallLog;
+  return b;
+}

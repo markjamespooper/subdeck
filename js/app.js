@@ -2,7 +2,7 @@ import { ICONS, UI, DEFAULT_CATS, suggest, lengthBand, fmtDuration, fmtAge } fro
 import { api as realApi, AuthError, restoreSession, signIn, signOut, isSignedIn, units, DAILY_UNITS } from './api.js';
 import { demoApi } from './demo.js';
 import * as sync from './sync.js';
-import { showCallLog } from './calllog.js';
+import { callLogButton } from './calllog.js';
 
 const CONFIG = window.SUBDECK_CONFIG || {};
 const DEMO = new URLSearchParams(location.search).has('demo');
@@ -668,14 +668,6 @@ function renderUnits() {
   el.setAttribute('aria-label', `About ${t.left} of ${DAILY_UNITS} YouTube units left today. More information`);
 }
 units.onChange(renderUnits);
-// Temporary: opens the YouTube request log (see calllog.js).
-{
-  const b = document.createElement('button');
-  b.textContent = 'Call log';
-  b.style.cssText = 'position:fixed;right:8px;bottom:8px;z-index:9999;font:12px sans-serif;padding:6px 8px;opacity:.85';
-  b.onclick = showCallLog;
-  document.body.append(b);
-}
 // The tally starts afresh when YouTube's day does, even with the app left open.
 setInterval(renderUnits, 60000);
 
@@ -948,7 +940,8 @@ function shell() {
     h('div', { class: 'app' }, h('nav', { id: 'nav' }), h('main', { id: 'main' }), h('aside', { id: 'aside' })),
     h('div', { id: 'scrim', class: 'scrim', onclick: () => { ui.navOpen = false; ui.saveOpen = false; render(); } }),
     h('div', { id: 'mbar' }),
-    h('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' }));
+    h('div', { id: 'toast', class: 'toast', role: 'status', 'aria-live': 'polite' }),
+    callLogButton());
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && (ui.navOpen || ui.saveOpen)) { ui.navOpen = false; ui.saveOpen = false; render(); }
   });
