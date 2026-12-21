@@ -9,7 +9,8 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const api = DEMO ? demoApi() : realApi;
 const KEY = DEMO ? 'subdeck:demo:' : 'subdeck:';
 const DAY = 86400000;
-const WINDOW_DAYS = 90; // "last 3 months"
+const WINDOW_DAYS = 90; // "last 3 months": how far "Load previous" steps back
+const DEFAULT_DAYS = 7; // what each view and channel shows unless a period is chosen
 const PAGE = 60;
 
 // ---------- stored state ----------
@@ -115,11 +116,11 @@ function channelsIn(view) {
   return subs().filter(id => catsOf(id).includes(view));
 }
 function sinceFor(view) {
-  return local.win[view] || new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
+  return local.win[view] || new Date(Date.now() - DEFAULT_DAYS * DAY).toISOString();
 }
 // Each channel can have its own period (1 week, 1 month). Without one, the view's start date applies (3 months by default).
 local.period ||= {};
-const PERIODS = [[7, '1 week'], [30, '1 month'], [90, '3 months']];
+const PERIODS = [[DEFAULT_DAYS, '1 week'], [30, '1 month'], [90, '3 months']];
 function chSince(ch, view) {
   const days = local.period[ch];
   return days ? new Date(Date.now() - days * DAY).toISOString() : sinceFor(view);
@@ -720,7 +721,7 @@ function channelPicker(chans) {
 
 // Period buttons for the one channel picked in the drop-down. Choosing one loads only what that period needs.
 function periodControl(ch) {
-  const cur = local.period[ch] || 90;
+  const cur = local.period[ch] || DEFAULT_DAYS;
   return h('div', { class: 'seg-wrap' }, h('span', { class: 'seg-label' }, 'Period'),
     h('div', { class: 'seg', role: 'group', 'aria-label': 'Period for this channel' },
       PERIODS.map(([days, text]) => h('button', {
@@ -729,7 +730,7 @@ function periodControl(ch) {
       }, text))));
 }
 function setPeriod(ch, days) {
-  if (days === 90) delete local.period[ch]; else local.period[ch] = days;
+  if (days === DEFAULT_DAYS) delete local.period[ch]; else local.period[ch] = days;
   saveLocal();
   renderMain();
   loadView(ui.view);
