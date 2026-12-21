@@ -117,6 +117,13 @@ function channelsIn(view) {
 function sinceFor(view) {
   return local.win[view] || new Date(Date.now() - WINDOW_DAYS * DAY).toISOString();
 }
+// Each channel can have its own period (1 week, 1 month). Without one, the view's start date applies (3 months by default).
+local.period ||= {};
+const PERIODS = [[7, '1 week'], [30, '1 month'], [90, '3 months']];
+function chSince(ch, view) {
+  const days = local.period[ch];
+  return days ? new Date(Date.now() - days * DAY).toISOString() : sinceFor(view);
+}
 function typeOf(v) { return v.live ? 'live' : 'video'; }
 
 // The channel picked in the Channel drop-down, if it is still in this view.
@@ -127,9 +134,8 @@ function pickedChannel() {
 function visibleVideos() {
   const one = pickedChannel();
   const chans = new Set(one ? [one] : channelsIn(ui.view));
-  const since = sinceFor(ui.view);
   return Object.values(local.videos)
-    .filter(v => chans.has(v.ch) && v.pub >= since)
+    .filter(v => chans.has(v.ch) && v.pub >= chSince(v.ch, ui.view))
     .filter(v => ui.ty === 'all' || typeOf(v) === ui.ty)
     .filter(v => ui.len === 'any' || lengthBand(v.dur) === ui.len)
     .sort((a, b) => b.pub.localeCompare(a.pub));
@@ -218,9 +224,9 @@ let loadChain = Promise.resolve();
 function queue(fn) { loadChain = loadChain.then(fn, fn); return loadChain; }
 
 // Loads videos back to `since` for channels that don't have them yet.
-function ensureLoaded(chIds, since, label = 'Loading videos') {
+function ensureLoaded(chIds, sinceOf, label = 'Loading videos') {
   return queue(async () => {
-    const todo = chIds.filter(id => { const P = local.progress[id]; return !P || !kindsOf(P).every(k => reached(P, k, since)); });
+    const todo = chIds.filter(id => { const P = local.progress[id]; return !P || !kindsOf(P).every(k => reached(P, k, sinceOf(id))); });
     if (!todo.length) return;
     const fresh = new Set();
     let done = 0;
@@ -231,6 +237,7 @@ function ensureLoaded(chIds, since, label = 'Loading videos') {
       const isNew = !local.progress[id];
       const P = local.progress[id] ||= { ch: id, firstAt: new Date().toISOString() };
       const add = vid => fresh.add(vid);
+      const since = sinceOf(id);
       await Promise.all(kindsOf(P).map(k => pageBack(L[k], P, k, since, add)));
       // Neither hidden list returned anything: read all uploads instead and leave out the Shorts by length.
       if (isNew && !P.fb && P.fDone && P.lDone && !P.fOld && !P.lOld) {
@@ -269,7 +276,7 @@ function refreshNew(chIds, force = false) {
 // Everything a view needs: older videos it hasn't loaded, then anything new.
 async function loadView(view, force = false) {
   const ids = channelsIn(view);
-  await ensureLoaded(ids, sinceFor(view));
+  await ensureLoaded(ids, id => chSince(id, view));
   await refreshNew(ids, force);
 }
 
@@ -342,7 +349,7 @@ function loadOlder() {
   local.win[ui.view] = since;
   saveLocal();
   renderMain();
-  ensureLoaded(channelsIn(ui.view), since, 'Loading the previous 3 months');
+  ensureLoaded(channelsIn(ui.view), () => since, 'Loading the previous 3 months');
 }
 
 function toggleSelect(id, on) {
@@ -695,9 +702,8 @@ function seg(label, key, opts) {
 
 // Drop-down of the channels in this view; the Type and Length filters still apply to the one picked.
 function channelPicker(chans) {
-  const since = sinceFor(ui.view);
   const counts = {};
-  for (const v of Object.values(local.videos)) if (v.pub >= since) counts[v.ch] = (counts[v.ch] || 0) + 1;
+  for (const v of Object.values(local.videos)) if (v.pub >= chSince(v.ch, ui.view)) counts[v.ch] = (counts[v.ch] || 0) + 1;
   const sorted = [...chans].sort((a, b) => local.channels[a].title.localeCompare(local.channels[b].title, undefined, { sensitivity: 'base' }));
   const picked = pickedChannel();
   return h('label', { class: 'seg-wrap ch-pick' + (picked ? ' on' : '') },
@@ -712,12 +718,29 @@ function channelPicker(chans) {
       icon('chevron', 16)));
 }
 
+// Period buttons for the one channel picked in the drop-down. Choosing one loads only what that period needs.
+function periodControl(ch) {
+  const cur = local.period[ch] || 90;
+  return h('div', { class: 'seg-wrap' }, h('span', { class: 'seg-label' }, 'Period'),
+    h('div', { class: 'seg', role: 'group', 'aria-label': 'Period for this channel' },
+      PERIODS.map(([days, text]) => h('button', {
+        class: cur === days ? 'on' : '', 'aria-pressed': String(cur === days),
+        onclick: () => setPeriod(ch, days),
+      }, text))));
+}
+function setPeriod(ch, days) {
+  if (days === 90) delete local.period[ch]; else local.period[ch] = days;
+  saveLocal();
+  renderMain();
+  loadView(ui.view);
+}
+
 function renderMain() {
   const info = viewInfo();
   const chans = channelsIn(ui.view);
   const vids = visibleVideos();
   const picked = pickedChannel();
-  const since = new Date(sinceFor(ui.view));
+  const since = new Date(picked ? chSince(picked, ui.view) : sinceFor(ui.view));
   const sinceText = since.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
   let body;
@@ -750,7 +773,8 @@ function renderMain() {
     h('div', { class: 'filters' },
       seg('Type', 'ty', [['all', 'All'], ['video', 'Videos'], ['live', 'Live']]),
       seg('Length', 'len', [['any', 'Any'], ['short', 'Short', '<4m'], ['medium', 'Medium', '4–35m'], ['long', 'Long', '35m+']]),
-      channelPicker(chans)),
+      channelPicker(chans),
+      picked ? periodControl(picked) : null),
     body,
     chans.length ? h('div', { class: 'older' },
       h('span', { class: 'muted small' }, `Showing videos since ${sinceText}`),
